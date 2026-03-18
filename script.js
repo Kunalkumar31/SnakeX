@@ -4,9 +4,18 @@ const modal = document.querySelector(".modal");
 const startGameModal = document.querySelector(".start-game");
 const gameOverModal = document.querySelector(".game-over");
 const restartButton = document.querySelector(".btn-restart");
+const highScoreElement = document.querySelector("#high-score");
+const ScoreElement = document.querySelector("#score");
+const timeElement = document.querySelector("#time")
 
 const blockHeight = 50;
 const blockWidth = 50;
+
+let highScore = localStorage.getItem("highScore") || 0;
+let score = 0;
+let time = `00:00`;
+
+highScoreElement.innerText = highScore;
 
 
 //colm-logic...
@@ -15,8 +24,10 @@ const cols = Math.floor(board.clientWidth / blockWidth);
 //rows-logic..
 const rows = Math.floor(board.clientHeight / blockHeight);
 
+
 //For interval 
 let intervalId = null;
+let timerIntervalId = null;
 
 //For foode consume 
 let food = { x: Math.floor(Math.random() * rows), y: Math.floor(Math.random() * cols) }
@@ -73,6 +84,7 @@ function render() {
 
     }
 
+    //wall collison logic
     if (head.x < 0 || head.x >= rows || head.y < 0 || head.x >= cols) {
         alert("Game Over");
         clearInterval(intervalId);
@@ -84,6 +96,7 @@ function render() {
         return;
     }
 
+    //Food consume  logic
     if (head.x == food.x && head.y == food.y) {
 
         blocks[`${food.x}-${food.y}`].classList.remove("food");
@@ -92,6 +105,13 @@ function render() {
         }
         blocks[`${food.x}-${food.y}`].classList.add("food");
         snake.unshift(head);
+
+        score += 10;
+        ScoreElement.innerText = score;
+        if (score >= highScore) {
+            highScore = score;
+            localStorage.setItem("highScore", highScore.toString());
+        }
 
     }
 
@@ -117,21 +137,45 @@ function render() {
 startButton.addEventListener("click", () => {
     modal.style.display = "none"
     intervalId = setInterval(() => { render() }, 300)
+    timerIntervalId = setInterval(() => {
+        let [min, sec] = time.split(":").map(Number);
+
+        if (sec == 59) {
+            min += 1
+            sec = 0
+        }
+        else {
+            sec += 1;
+
+        }
+        time = `${min}:${sec}`
+        timeElement.innerText = time;
+    }, 1000)
 })
 
 restartButton.addEventListener("click", restartGame);
 
+//Re-start game logic
 function restartGame() {
     blocks[`${food.x}-${food.y}`].classList.remove("food")
     snake.forEach(segment => {
         blocks[`${segment.x}-${segment.y}`].classList.remove("fill")
     })
+
+    score = 0;
+    time = `00:00`;
+    ScoreElement.innerText = score;
+    timeElement.innerText = time;
+    highScoreElement.innerText = highScore;
+
     modal.style.display = "none";
     directions = "down"
     snake = [{ x: 1, y: 3 }]
     food = { x: Math.floor(Math.random() * rows), y: Math.floor(Math.random() * cols) }
     intervalId = setInterval(() => { render() }, 300)
 }
+
+//
 
 addEventListener("keydown", (event) => {
     if (event.key == "ArrowUp") {
